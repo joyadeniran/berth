@@ -766,7 +766,7 @@ export default function Home() {
             </a>
           </div>
           <span style={{ font: "400 13px/1.4 var(--font-sans)", color: "rgba(255,255,255,.55)" }}>
-            Ideas in motion.
+            © 2026 Berth Technologies (BN 3084349), Lagos, Nigeria.
           </span>
         </div>
       </footer>
