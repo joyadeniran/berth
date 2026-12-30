@@ -78,13 +78,13 @@ export const projects = [
     service: "App acquisition",
     metric: "10,000+",
     unit: "app installs",
-    detail: "MaxVoy · 25 days",
+    detail: "Programmatic ads · 25 days",
     line: "10,000+ installs in 25 days",
     intro:
-      "The Binance campaign on MaxVoy had a short window to grow the app’s audience. We measured progress in installs over 25 days.",
+      "The Binance programmatic ads campaign had a short window to grow the app’s audience. We measured progress in installs over 25 days.",
     brief: "Acquire mobile users in less than a month.",
     approach:
-      "We focused the MaxVoy campaign on the step after the click. Setting a 25-day window gave the team a clear way to compare acquisition pace with other campaigns of different lengths.",
+      "We focused the programmatic ads campaign on the step after the click. Setting a 25-day window gave the team a clear way to compare acquisition pace with other campaigns of different lengths.",
     reading:
       "The campaign averaged at least 400 installs per day. A useful next test would compare the cost of acquiring users who are still active after their first month.",
     facts: [
