@@ -2,309 +2,238 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
-  useEffect,
   useRef,
   useState,
   type FormEvent,
   type ReactNode,
 } from "react";
+import { sendGAEvent } from "@next/third-parties/google";
+import { ArrowUpRight, Check, X } from "lucide-react";
 import { CONTACT_EMAIL, CONTACT_ENDPOINT } from "@/lib/contact";
+import { goals } from "@/lib/studio";
 
-const BUDGETS = ["Under $1k/mo", "$1k–$5k/mo", "$5k–$20k/mo", "$20k+/mo", "Not sure yet"];
-
-type Status = "idle" | "sending" | "sent" | "error";
-
-const ModalContext = createContext<(() => void) | null>(null);
-
-export function useCampaignModal() {
-  const open = useContext(ModalContext);
-  if (!open) throw new Error("useCampaignModal must be used within CampaignModalProvider");
-  return open;
-}
-
+type Brief = { source: string; goal?: string };
+const BriefContext = createContext<(brief: Brief) => void>(() => {});
 export function StartCampaignButton({
-  size = "md",
-  variant = "accent",
-  trailingArrow = true,
-  children = "Start a Campaign",
-  className,
-}: {
-  size?: "sm" | "md";
-  variant?: "accent" | "outlineOnDark";
-  trailingArrow?: boolean;
-  children?: ReactNode;
-  className?: string;
-}) {
-  const open = useCampaignModal();
-  const variantClass = variant === "accent" ? "btn-accent" : "btn-outline-on-dark";
+  children,
+  source,
+  goal,
+  className = "",
+}: Brief & { children?: ReactNode; className?: string }) {
+  const open = useContext(BriefContext);
   return (
     <button
-      type="button"
-      onClick={open}
-      className={`btn btn-${size} ${variantClass} ${className ?? ""}`}
+      className={"pill " + className}
+      aria-haspopup="dialog"
+      onClick={() => open({ source, goal })}
     >
-      {children}
-      {trailingArrow ? (
-        <span className="btn-arrow" aria-hidden>
-          →
-        </span>
-      ) : null}
+      {children || (
+        <>
+          Start a project <ArrowUpRight size={20} />
+        </>
+      )}
     </button>
   );
 }
 
 export function CampaignModalProvider({ children }: { children: ReactNode }) {
-  const [isOpen, setOpen] = useState(false);
-  const [status, setStatus] = useState<Status>("idle");
-  const [error, setError] = useState("");
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const modal = useRef<HTMLDialogElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const [state, update] = useState<"idle" | "sending" | "sent" | "error">(
+    "idle",
+  );
+  const [brief, setBrief] = useState<Brief>({ source: "" });
+  const pending = useRef(false);
 
-  const open = useCallback(() => {
-    setOpen(true);
-    setStatus("idle");
-    setError("");
-  }, []);
-  const close = useCallback(() => setOpen(false), []);
+  function open(next: Brief) {
+    if (state === "sent") {
+      form.current?.reset();
+      update("idle");
+    }
+    if (!pending.current) {
+      setBrief(next);
+      const goal = form.current?.elements.namedItem(
+        "goal",
+      ) as HTMLSelectElement | null;
+      if (
+        goal &&
+        (next.goal ||
+          !form.current?.querySelector<HTMLTextAreaElement>("textarea")?.value)
+      )
+        goal.value = next.goal || "";
+    }
+    modal.current?.showModal();
+    if (modal.current) modal.current.scrollTop = 0;
+    sendGAEvent("event", "project_open", { placement: next.source });
+  }
 
-  useEffect(() => {
-    if (!isOpen) return;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    window.addEventListener("keydown", onKey);
-    dialogRef.current?.querySelector<HTMLElement>("input:not([name=_honey]),textarea")?.focus();
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [isOpen, close]);
-
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const data = new FormData(form);
-    const field = (key: string) => String(data.get(key) || "").trim();
-    const name = field("name");
-    const company = field("company");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending.current) return;
+    const data = new FormData(event.currentTarget);
+    const get = (key: string) => String(data.get(key) || "").trim();
+    if (get("_honey")) return;
     const payload = {
-      name,
-      email: field("email"),
-      company: company || "—",
-      budget: field("budget") || "—",
-      message: field("message"),
-      _subject: `New campaign request — ${name}${company ? ` (${company})` : ""}`,
+      name: get("name"),
+      email: get("email"),
+      company: get("company"),
+      goal: get("goal"),
+      budget: get("budget"),
+      message: get("message"),
+      source: brief.source,
       _template: "table",
       _captcha: "false",
-      _honey: field("_honey"),
+      _honey: "",
+      _subject: "New Berth enquiry — " + (get("goal") || "Project brief"),
     };
-    setStatus("sending");
-    setError("");
+    pending.current = true;
+    update("sending");
     try {
-      const res = await fetch(CONTACT_ENDPOINT, {
+      const result = await fetch(CONTACT_ENDPOINT, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(20000),
       });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok || String(body.success) !== "true") {
-        const reason = String(body.message || `HTTP ${res.status}`);
-        console.warn("FormSubmit rejected the campaign request:", reason, body);
-        setError(
-          /activat/i.test(reason)
-            ? `This form isn't activated yet. FormSubmit has emailed ${CONTACT_EMAIL} an "Activate Form" link (check spam too) — click it, then send again.`
-            : `Something went wrong sending your request (${reason}). Email ${CONTACT_EMAIL} directly instead.`,
-        );
-        setStatus("error");
-        return;
-      }
-      setStatus("sent");
-      form.reset();
+      if (!result.ok || String((await result.json()).success) !== "true")
+        throw new Error("Unconfirmed");
+      update("sent");
+      form.current?.reset();
+      sendGAEvent("event", "generate_lead", { placement: brief.source });
     } catch {
-      setError("Network error — check your connection and try again.");
-      setStatus("error");
+      update("error");
+    } finally {
+      pending.current = false;
     }
-  };
+  }
 
   return (
-    <ModalContext.Provider value={open}>
+    <BriefContext.Provider value={open}>
       {children}
-      {isOpen ? (
-        <div
-          role="presentation"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) close();
-          }}
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 100,
-            background: "var(--overlay-scrim)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 20,
-          }}
-        >
-          <div
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="campaign-modal-title"
-            style={{
-              position: "relative",
-              width: "100%",
-              maxWidth: 480,
-              maxHeight: "90vh",
-              overflowY: "auto",
-              background: "var(--surface-card)",
-              borderRadius: "var(--radius-sm)",
-              boxShadow: "var(--shadow-overlay)",
-              padding: "clamp(24px,4vw,40px)",
-            }}
+      <dialog
+        ref={modal}
+        className="brief"
+        aria-labelledby="brief-title"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) modal.current?.close();
+        }}
+      >
+        <div className="brief-inside">
+          <button
+            className="icon exit"
+            aria-label="Close project form"
+            onClick={() => modal.current?.close()}
           >
-            <button
-              type="button"
-              onClick={close}
-              aria-label="Close"
-              style={{
-                position: "absolute",
-                top: 16,
-                right: 16,
-                width: 32,
-                height: 32,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                background: "transparent",
-                border: "none",
-                borderRadius: "var(--radius-pill)",
-                cursor: "pointer",
-                fontSize: 18,
-                lineHeight: 1,
-                color: "var(--text-heading)",
-              }}
-            >
-              ×
-            </button>
-
-            {status === "sent" ? (
-              <div style={{ display: "grid", gap: 10, paddingTop: 8 }}>
-                <span style={{ color: "var(--berth-lime-deep)", fontSize: 28 }}>✓</span>
-                <h2 style={{ margin: 0, font: "700 24px/1.2 var(--font-display)", color: "var(--berth-black)" }}>
-                  Request sent.
-                </h2>
-                <p style={{ margin: 0, font: "400 14px/1.6 var(--font-sans)", color: "var(--text-body)" }}>
-                  We&apos;ll be in touch within one business day.
-                </p>
-                <button
-                  type="button"
-                  onClick={close}
-                  className="btn btn-md btn-accent"
-                  style={{ marginTop: 10, justifySelf: "start" }}
-                >
-                  Done
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} style={{ display: "grid", gap: 16 }}>
-                <div style={{ display: "grid", gap: 6 }}>
-                  <span
-                    id="campaign-modal-title"
-                    style={{
-                      font: "500 11px/1.4 var(--font-sans)",
-                      letterSpacing: ".18em",
-                      textTransform: "uppercase",
-                      color: "var(--text-meta)",
-                    }}
-                  >
-                    Start a Campaign
-                  </span>
-                  <h2 style={{ margin: 0, font: "700 clamp(22px,3vw,28px)/1.15 var(--font-display)", color: "var(--berth-black)" }}>
-                    Tell us about your brand.
-                  </h2>
-                  <p style={{ margin: 0, font: "400 14px/1.55 var(--font-sans)", color: "var(--text-body)" }}>
-                    We&apos;ll get back to you within one business day.
-                  </p>
-                </div>
-
+            <X />
+          </button>
+          <div className="eyebrow">New business</div>
+          <h2 id="brief-title">
+            {state === "sent" ? "Brief received." : "Start a project."}
+          </h2>
+          {state === "sent" && (
+            <div role="status" className="success">
+              <Check />
+              Thanks for getting in touch. Our team will reply by email.
+            </div>
+          )}
+          <form ref={form} hidden={state === "sent"} onSubmit={submit}>
+            <input
+              type="text"
+              name="_honey"
+              hidden
+              autoComplete="off"
+              tabIndex={-1}
+            />
+            <fieldset disabled={state === "sending"}>
+              <label>
+                Your name
                 <input
-                  name="_honey"
-                  type="text"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  aria-hidden="true"
-                  style={{ position: "absolute", left: -9999, width: 1, height: 1, opacity: 0 }}
+                  name="name"
+                  autoComplete="name"
+                  required
+                  maxLength={100}
+                  pattern=".*\S.*"
+                  placeholder="Full name"
                 />
-                <Field label="Name" required>
-                  <input name="name" type="text" required autoComplete="name" style={inputStyle} />
-                </Field>
-                <Field label="Email" required>
-                  <input name="email" type="email" required autoComplete="email" style={inputStyle} />
-                </Field>
-                <Field label="Company">
-                  <input name="company" type="text" autoComplete="organization" style={inputStyle} />
-                </Field>
-                <Field label="Monthly budget">
-                  <select name="budget" defaultValue="" style={inputStyle}>
-                    <option value="" disabled>
-                      Select a range
-                    </option>
-                    {BUDGETS.map((b) => (
-                      <option key={b} value={b}>
-                        {b}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="What are you looking to achieve?" required>
-                  <textarea name="message" required rows={4} style={{ ...inputStyle, resize: "vertical" }} />
-                </Field>
-
-                {status === "error" ? (
-                  <p style={{ margin: 0, font: "500 13px/1.5 var(--font-sans)", color: "var(--status-critical)" }}>
-                    {error}
-                  </p>
-                ) : null}
-
-                <button
-                  type="submit"
-                  disabled={status === "sending"}
-                  className="btn btn-md btn-accent"
-                  style={{ width: "100%", opacity: status === "sending" ? 0.6 : 1 }}
-                >
-                  {status === "sending" ? "Sending…" : "Send Request"}
-                </button>
-              </form>
+              </label>
+              <label>
+                Work email
+                <input
+                  name="email"
+                  autoComplete="email"
+                  required
+                  type="email"
+                  maxLength={254}
+                  placeholder="you@company.com"
+                />
+              </label>
+              <label>
+                Company <small>(optional)</small>
+                <input
+                  autoComplete="organization"
+                  name="company"
+                  maxLength={120}
+                  placeholder="Company name"
+                />
+              </label>
+              <label>
+                Project goal
+                <select name="goal" required defaultValue="">
+                  <option value="" disabled>
+                    Choose a goal
+                  </option>
+                  {goals.map((g) => (
+                    <option key={g}>{g}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="span">
+                Budget <small>(optional)</small>
+                <input
+                  name="budget"
+                  maxLength={100}
+                  placeholder="Amount and currency, or still deciding"
+                />
+              </label>
+              <label className="span">
+                Project brief
+                <textarea
+                  required
+                  onChange={(e) =>
+                    e.currentTarget.setCustomValidity(
+                      e.currentTarget.value.trim()
+                        ? ""
+                        : "Please describe your project.",
+                    )
+                  }
+                  name="message"
+                  maxLength={3000}
+                  rows={3}
+                  placeholder="What do you want to achieve, where and by when?"
+                />
+              </label>
+            </fieldset>
+            {state === "error" && (
+              <div className="failure" role="alert">
+                We couldn’t confirm delivery. Your brief is still here. Please
+                retry or email us directly.
+              </div>
             )}
-          </div>
+            <button className="pill black" disabled={state === "sending"}>
+              {state === "sending" ? "Sending…" : "Send brief"}{" "}
+              <ArrowUpRight size={20} />
+            </button>
+          </form>
+          <p className="direct">
+            Email us directly at{" "}
+            <a href={"mailto:" + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>
+          </p>
         </div>
-      ) : null}
-    </ModalContext.Provider>
-  );
-}
-
-const inputStyle: React.CSSProperties = {
-  width: "100%",
-  boxSizing: "border-box",
-  padding: "10px 14px",
-  font: "400 14px/1.4 var(--font-sans)",
-  color: "var(--text-heading)",
-  background: "var(--berth-white)",
-  border: "1px solid var(--border-rule)",
-  borderRadius: "var(--radius-sm)",
-};
-
-function Field({ label, required, children }: { label: string; required?: boolean; children: ReactNode }) {
-  return (
-    <label style={{ display: "grid", gap: 6 }}>
-      <span style={{ font: "500 12px/1.3 var(--font-sans)", color: "var(--text-meta)" }}>
-        {label}
-        {required ? " *" : ""}
-      </span>
-      {children}
-    </label>
+      </dialog>
+    </BriefContext.Provider>
   );
 }

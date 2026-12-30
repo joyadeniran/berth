@@ -1,49 +1,97 @@
 "use client";
-
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ArrowUpRight, ArrowDownRight, Menu, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { StartCampaignButton } from "./CampaignModal";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
+const links = [
+  ["Work", "work"],
+  ["Services", "services"],
+  ["About", "about"],
+  ["Contact", "contact"],
+];
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
-
+  const pathname = usePathname();
+  const menu = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 60);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const track = () => setScrolled(window.scrollY > 42);
+    track();
+    window.addEventListener("scroll", track, { passive: true });
+    const wide = matchMedia("(min-width: 761px)");
+    const closeWide = () => {
+      if (wide.matches) menu.current?.close();
+    };
+    wide.addEventListener("change", closeWide);
+    return () => {
+      window.removeEventListener("scroll", track);
+      wide.removeEventListener("change", closeWide);
+    };
   }, []);
-
   return (
-    <header
-      style={{
-        position: "sticky",
-        top: 0,
-        zIndex: 60,
-        height: 76,
-        display: "flex",
-        alignItems: "center",
-        gap: "clamp(16px,3vw,44px)",
-        padding: "0 clamp(20px,4vw,56px)",
-        boxSizing: "border-box",
-        background: scrolled ? "rgba(11,11,11,.72)" : "transparent",
-        backdropFilter: scrolled ? "blur(12px)" : "none",
-        borderBottom: `1px solid ${scrolled ? "rgba(255,255,255,.14)" : "transparent"}`,
-        transition:
-          "background .3s var(--ease-snap), border-color .3s var(--ease-snap), backdrop-filter .3s",
-      }}
-    >
-      <a href="#top" style={{ display: "flex", flex: "0 0 auto" }}>
-        <Logo mark="wordmark" ink="dark" height={22} />
-      </a>
-      <nav className="site-nav-links">
-        <a href="#work" className="nav-link">Work</a>
-        <a href="#services" className="nav-link">Services</a>
-        <a href="#why" className="nav-link">Why Berth</a>
-        <a href="#industries" className="nav-link">Industries</a>
-        <a href="#contact" className="nav-link">Contact</a>
-      </nav>
-      <StartCampaignButton size="sm" />
+    <header className={"masthead" + (scrolled ? " pinned" : "")}>
+      <div className="wrap mast">
+        <Link
+          className="brand"
+          href={pathname === "/" ? "#top" : "/"}
+          aria-label="Berth home"
+        >
+          <Logo height={36} />
+        </Link>
+        <nav aria-label="Main navigation">
+          {links.map(([label, id]) => (
+            <Link href={"/#" + id} key={id}>
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <div className="head-actions">
+          <StartCampaignButton className="header-cta" source="header">
+            Start a project <ArrowUpRight size={18} />
+          </StartCampaignButton>
+          <button
+            className="menu-toggle icon"
+            aria-label="Open menu"
+            aria-haspopup="dialog"
+            onClick={() => menu.current?.showModal()}
+          >
+            <Menu size={26} />
+          </button>
+        </div>
+      </div>
+      <dialog className="menu" ref={menu} aria-label="Navigation">
+        <div className="spread">
+          <Logo height={28} />
+          <button
+            className="icon"
+            aria-label="Close menu"
+            onClick={() => menu.current?.close()}
+          >
+            <X />
+          </button>
+        </div>
+        <nav aria-label="Mobile navigation">
+          {links.map(([label, id]) => (
+            <Link
+              href={"/#" + id}
+              key={id}
+              onClick={() => menu.current?.close()}
+            >
+              {label}
+              <ArrowDownRight />
+            </Link>
+          ))}
+        </nav>
+        <a
+          onClick={() => menu.current?.close()}
+          href={"mailto:" + CONTACT_EMAIL}
+        >
+          {CONTACT_EMAIL}
+        </a>
+      </dialog>
     </header>
   );
 }
