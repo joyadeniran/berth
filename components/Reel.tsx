@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
-import { sendGAEvent } from "@next/third-parties/google";
+import { sendGAEvent } from "./Analytics";
 import { Logo } from "./Logo";
 
 const beats = [

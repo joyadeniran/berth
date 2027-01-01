@@ -8,9 +8,11 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { sendGAEvent } from "@next/third-parties/google";
+import { sendGAEvent } from "./Analytics";
 import { ArrowUpRight, Check, X } from "lucide-react";
+import { ContactLink } from "./ContactLink";
 import { CONTACT_EMAIL, CONTACT_ENDPOINT } from "@/lib/contact";
+import { usePathname } from "next/navigation";
 import { goals } from "@/lib/studio";
 
 type Brief = { source: string; goal?: string };
@@ -22,11 +24,18 @@ export function StartCampaignButton({
   className = "",
 }: Brief & { children?: ReactNode; className?: string }) {
   const open = useContext(BriefContext);
+  const path = usePathname();
+  const routeGoal =
+    path === "/services/app-user-acquisition-nigeria"
+      ? "Grow an app"
+      : path === "/services/media-buying-nigeria"
+        ? "Run a campaign"
+        : undefined;
   return (
     <button
       className={"pill " + className}
       aria-haspopup="dialog"
-      onClick={() => open({ source, goal })}
+      onClick={() => open({ source, goal: goal ?? routeGoal })}
     >
       {children || (
         <>
@@ -45,10 +54,12 @@ export function CampaignModalProvider({ children }: { children: ReactNode }) {
   );
   const [brief, setBrief] = useState<Brief>({ source: "" });
   const pending = useRef(false);
+  const goalEdited = useRef(false);
 
   function open(next: Brief) {
     if (state === "sent") {
       form.current?.reset();
+      goalEdited.current = false;
       update("idle");
     }
     if (!pending.current) {
@@ -58,8 +69,8 @@ export function CampaignModalProvider({ children }: { children: ReactNode }) {
       ) as HTMLSelectElement | null;
       if (
         goal &&
-        (next.goal ||
-          !form.current?.querySelector<HTMLTextAreaElement>("textarea")?.value)
+        !goalEdited.current &&
+        !form.current?.querySelector<HTMLTextAreaElement>("textarea")?.value
       )
         goal.value = next.goal || "";
     }
@@ -70,7 +81,7 @@ export function CampaignModalProvider({ children }: { children: ReactNode }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending.current) return;
+    if (pending.current || state === "sent") return;
     const data = new FormData(event.currentTarget);
     const get = (key: string) => String(data.get(key) || "").trim();
     if (get("_honey")) return;
@@ -106,6 +117,7 @@ export function CampaignModalProvider({ children }: { children: ReactNode }) {
       sendGAEvent("event", "generate_lead", { placement: brief.source });
     } catch {
       update("error");
+      sendGAEvent("event", "brief_unconfirmed", { placement: brief.source });
     } finally {
       pending.current = false;
     }
@@ -182,7 +194,14 @@ export function CampaignModalProvider({ children }: { children: ReactNode }) {
               </label>
               <label>
                 Project goal
-                <select name="goal" required defaultValue="">
+                <select
+                  name="goal"
+                  required
+                  defaultValue=""
+                  onChange={() => {
+                    goalEdited.current = true;
+                  }}
+                >
                   <option value="" disabled>
                     Choose a goal
                   </option>
@@ -230,7 +249,7 @@ export function CampaignModalProvider({ children }: { children: ReactNode }) {
           </form>
           <p className="direct">
             Email us directly at{" "}
-            <a href={"mailto:" + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>
+            <ContactLink placement="form">{CONTACT_EMAIL}</ContactLink>
           </p>
         </div>
       </dialog>

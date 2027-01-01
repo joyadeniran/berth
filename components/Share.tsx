@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Share2 } from "lucide-react";
-import { sendGAEvent } from "@next/third-parties/google";
+import { sendGAEvent } from "./Analytics";
 import { origin } from "@/lib/studio";
 
 export function Share({ slug, title }: { slug: string; title: string }) {
