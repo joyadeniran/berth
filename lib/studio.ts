@@ -3,6 +3,8 @@ export const origin = "https://www.berth.agency";
 export const projects = [
   {
     slug: "bybit",
+    measurement:
+      "For a fintech launch, follow the same group from install to registration and first transaction. Use a fixed window after each install so a user acquired on the final day gets the same time to act as one acquired on day one.",
     name: "Bybit",
     artwork: "bybit",
     crop: "86%",
@@ -26,6 +28,8 @@ export const projects = [
   },
   {
     slug: "salonpas",
+    measurement:
+      "If the goal is a store visit, use a stockist search as an intermediate step. Check whether people can find a nearby shop before committing more spend to clicks.",
     name: "Salonpas",
     artwork: "salonpas",
     crop: "76%",
@@ -49,6 +53,8 @@ export const projects = [
   },
   {
     slug: "honey-and-banana",
+    measurement:
+      "Decide which calls count as qualified enquiries. Compare the number answered, the number qualified and the cost per qualified call by time of day.",
     name: "Honey & Banana Connect",
     artwork: "honey",
     crop: "90%",
@@ -72,6 +78,8 @@ export const projects = [
   },
   {
     slug: "binance",
+    measurement:
+      "Set a window for attributing an install to an ad. Then compare the cost per first transaction by placement. Counting each customer once keeps a repeat transaction from looking like a new acquisition.",
     name: "Binance",
     artwork: "binance",
     crop: "64%",

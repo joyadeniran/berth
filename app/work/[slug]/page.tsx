@@ -3,7 +3,9 @@ import Image from "next/image";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Share } from "@/components/Share";
-import { projects } from "@/lib/studio";
+import { StructuredData, agency } from "@/components/StructuredData";
+import { acquisition, media, servicePath } from "@/lib/services";
+import { origin, projects } from "@/lib/studio";
 import { StartCampaignButton } from "@/components/CampaignModal";
 
 export const dynamicParams = false;
@@ -21,12 +23,19 @@ async function getProject(props: PageProps<"/work/[slug]">) {
 export async function generateMetadata(props: PageProps<"/work/[slug]">) {
   const p = await getProject(props);
   const url = "/work/" + p.slug;
-  const title = p.name + " — " + p.line;
+  const title =
+    p.slug === "bybit"
+      ? "Bybit Nigeria app acquisition — " + p.line
+      : p.slug === "binance"
+        ? "Binance programmatic ads — " + p.line
+        : p.name + " — " + p.line;
   return {
     title,
     description: p.intro,
     alternates: { canonical: url },
     openGraph: {
+      siteName: "Berth Tech Agency",
+      type: "website",
       title,
       description: p.intro,
       url,
@@ -35,7 +44,7 @@ export async function generateMetadata(props: PageProps<"/work/[slug]">) {
           url: "/studio/share-" + p.artwork + ".jpg",
           width: 1200,
           height: 630,
-          alt: title,
+          alt: p.name + " — " + p.line,
         },
       ],
     },
@@ -44,9 +53,28 @@ export async function generateMetadata(props: PageProps<"/work/[slug]">) {
 
 export default async function Campaign(props: PageProps<"/work/[slug]">) {
   const p = await getProject(props);
+  const service = p.goal === "Grow an app" ? acquisition : media;
   const next = projects[(projects.indexOf(p) + 1) % projects.length];
   return (
     <main id="main" className="case">
+      <StructuredData
+        entries={[
+          agency,
+          {
+            "@type": "CreativeWork",
+            name: p.name + " — " + p.line,
+            description: p.intro,
+            url: origin + "/work/" + p.slug,
+            image: origin + "/studio/share-" + p.artwork + ".jpg",
+            creator: { "@id": agency["@id"] },
+            about: {
+              "@type": "Service",
+              name: service.name,
+              url: origin + servicePath(service),
+            },
+          },
+        ]}
+      />
       <div id="top" className="case-lead wrap">
         <div className="spread case-tools">
           <Link href="/#work" className="back">
@@ -96,6 +124,18 @@ export default async function Campaign(props: PageProps<"/work/[slug]">) {
             </div>
             <h3>What the numbers tell us</h3>
             <p>{p.reading}</p>
+            <div className="next-step">
+              <h3>Planning a similar campaign?</h3>
+              <p>{p.measurement}</p>
+              <Link href={servicePath(service)} className="editorial-link">
+                {service.title} <ArrowRight size={18} />
+              </Link>
+              {p.slug === "binance" && (
+                <Link className="editorial-link" href={servicePath(media)}>
+                  How we plan a media buy <ArrowRight size={18} />
+                </Link>
+              )}
+            </div>
             <StartCampaignButton
               source={p.slug}
               goal={p.goal}
