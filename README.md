@@ -23,3 +23,13 @@ GA4 retains the existing property. Events cover highlight changes, showreel star
 ## Release checks
 
 Check the hero on a compact phone and wide screen, follow every project link, use the keyboard to open and close the dialogs, verify the brief goal on project pages, test retry and verify page metadata, social cards and sitemap. Keep the previous Vercel production deployment available for rollback.
+
+## Services and enquiry checks
+
+The two service pages use static paths from `lib/services.ts`. Keep each path in the sitemap and link relevant campaigns in both directions. The calculator runs in the browser and uses visitor assumptions. Its target cost is a planning calculation, never an agency quote. On Node 22.18+ run `node --experimental-strip-types --test tests/*.mjs` to check currency, rate and error handling.
+
+Only the exact production origin loads GA4. Use a locally intercepted copy with a mocked tag and FormSubmit response to verify events. Never send a real brief during a test.
+
+- A rejected or unconfirmed response retains the visitor’s text and emits `brief_unconfirmed`. Accepted retries emit `generate_lead` once per accepted submission. Service acceptance cannot confirm inbox delivery.
+- `project_open`, `email_click` and `phone_click` identify separate steps. Keep direct contact clicks out of the accepted lead count. Never send planner amounts or form data as custom parameters.
+- Check each campaign and service on a small screen. The campaign goal should be selected when opening a fresh draft, and a manually selected goal should survive closing and reopening the dialog.

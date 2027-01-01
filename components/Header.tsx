@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight, ArrowDownRight, Menu, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { StartCampaignButton } from "./CampaignModal";
+import { ContactLink } from "./ContactLink";
 import { CONTACT_EMAIL } from "@/lib/contact";
 
 const links = [
@@ -85,12 +86,7 @@ export function Header() {
             </Link>
           ))}
         </nav>
-        <a
-          onClick={() => menu.current?.close()}
-          href={"mailto:" + CONTACT_EMAIL}
-        >
-          {CONTACT_EMAIL}
-        </a>
+        <ContactLink placement="menu">{CONTACT_EMAIL}</ContactLink>
       </dialog>
     </header>
   );

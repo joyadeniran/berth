@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Plus } from "lucide-react";
-import { CONTACT_EMAIL } from "@/lib/contact";
-import { origin, projects, practices, socials } from "@/lib/studio";
+import { StructuredData, agency } from "@/components/StructuredData";
+import { services, servicePath } from "@/lib/services";
+import { origin, projects, practices } from "@/lib/studio";
 import { Hero } from "@/components/Hero";
 import { StartCampaignButton } from "@/components/CampaignModal";
 
@@ -35,22 +36,18 @@ const process = [
   ],
 ];
 export default function Home() {
-  const organization = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: "Berth Tech Agency",
-    legalName: "Berth Technologies",
-    url: origin,
-    logo: origin + "/assets/logo-dark-ink.svg",
-    email: CONTACT_EMAIL,
-    telephone: "+2348165807581",
-    sameAs: socials.map(([, href]) => href),
-  };
   return (
     <div id="top">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(organization) }}
+      <StructuredData
+        entries={[
+          agency,
+          {
+            "@type": "WebSite",
+            url: origin,
+            name: "Berth Tech Agency",
+            publisher: { "@id": agency["@id"] },
+          },
+        ]}
       />
       <main id="main">
         <Hero />
@@ -121,6 +118,17 @@ export default function Home() {
                 Bring us in for one part of a launch, or work with one team from
                 the first idea to the first sale.
               </p>
+              <nav className="practice-links" aria-label="Campaign services">
+                {services.map((service) => (
+                  <Link
+                    key={service.slug}
+                    className="editorial-link"
+                    href={servicePath(service)}
+                  >
+                    {service.title} <ArrowUpRight size={19} />
+                  </Link>
+                ))}
+              </nav>
               <StartCampaignButton source="services">
                 Discuss a project <ArrowUpRight size={19} />
               </StartCampaignButton>

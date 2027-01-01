@@ -1,5 +1,6 @@
 import { ArrowUp, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { ContactLink } from "./ContactLink";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { socials } from "@/lib/studio";
 import { StartCampaignButton } from "./CampaignModal";
@@ -25,8 +26,10 @@ export function Footer() {
             <Logo height={54} />
           </Link>
           <div>
-            <a href={"mailto:" + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>
-            <a href="tel:+2348165807581">+234 816 580 7581</a>
+            <ContactLink placement="footer">{CONTACT_EMAIL}</ContactLink>
+            <ContactLink phone placement="footer">
+              +234 816 580 7581
+            </ContactLink>
           </div>
           <div className="socials">
             {socials.map(([label, href]) => (

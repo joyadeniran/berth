@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
-import { sendGAEvent } from "@next/third-parties/google";
+import { sendGAEvent } from "./Analytics";
 import { Award } from "./Award";
 import { Reel } from "./Reel";
 
@@ -14,7 +14,7 @@ const slides = [
     accent: "motion.",
     label: "Technology & performance marketing",
     image: "motion",
-    text: "We build brands, digital products and campaigns that win customers across Africa.",
+    text: "From Lagos, we build brands, launch apps and run campaigns that win customers across Africa.",
     url: "#work",
   },
   {
@@ -85,15 +85,15 @@ export function Hero() {
         <div className="hero-content">
           <div aria-live="polite" aria-atomic="true">
             <div className="hero-lines" key={index}>
-              <p className="eyebrow">
-                <span className="streaks" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                {slide.label}
-              </p>
               <h1>
+                <span className="eyebrow">
+                  <span className="streaks" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  {slide.label}
+                </span>{" "}
                 {slide.title} <em>{slide.accent}</em>
               </h1>
               <p className="hero-text">{slide.text}</p>

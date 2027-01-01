@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { GoogleAnalytics } from "@next/third-parties/google";
+import { Analytics } from "@/components/Analytics";
 import { CampaignModalProvider } from "@/components/CampaignModal";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -23,10 +23,9 @@ const mono = localFont({
   weight: "400",
   variable: "--mono",
 });
-const title =
-  "Berth Tech Agency | Technology & Performance Marketing in Africa";
+const title = "Berth Tech Agency | Performance Marketing & Technology in Lagos";
 const description =
-  "Berth brings strategy, creative, technology and media together. Explore our work building brands, digital products and campaigns across Africa.";
+  "Berth is a technology and performance marketing agency in Lagos, Nigeria. Explore app acquisition, media buying and digital product work across Africa.";
 export const metadata: Metadata = {
   metadataBase: new URL(origin),
   title: { default: title, template: "%s | Berth Tech Agency" },
@@ -63,8 +62,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <Footer />
         </CampaignModalProvider>
+        <Analytics />
       </body>
-      <GoogleAnalytics gaId="G-5V2CG74RWK" />
     </html>
   );
 }
